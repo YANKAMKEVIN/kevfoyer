@@ -10,13 +10,15 @@ import { HouseArt } from '../components/Illustration';
 import { IconCheck, IconClose, IconPlus } from '../components/icons';
 import { MemberForm, newMember } from '../sheets/MemberSheet';
 import { Sheet } from '../components/Sheet';
+import { JoinSheet, STATUS_LABEL } from './household/SyncSection';
 
 type Step = 'bienvenue' | 'foyer' | 'packs';
 
 /** Accueil guidé : le foyer, ses membres, et les familles de tâches à installer. */
 export function Onboarding() {
-  const { dispatch, today } = useStore();
+  const { dispatch, today, sync } = useStore();
   const [step, setStep] = useState<Step>('bienvenue');
+  const [joining, setJoining] = useState(false);
   const [name, setName] = useState('');
   const [members, setMembers] = useState<Member[]>(() => [newMember(0)]);
   const [editing, setEditing] = useState<number | null>(null);
@@ -33,6 +35,42 @@ export function Onboarding() {
     );
     dispatch({ type: 'onboarding/complete', householdName: name || (ms[0] ? `Le foyer de ${ms[0].name}` : 'Notre foyer'), members: ms, tasks, assets, me: ms[0]?.id ?? null });
   };
+
+  // Un code est saisi : on attend le foyer partagé (l'accueil se termine dès qu'il arrive).
+  if (sync.code) {
+    const lost = sync.status === 'introuvable' || sync.status === 'erreur';
+    return (
+      <main class="onboarding welcome">
+        <HouseArt mood={lost ? 'calme' : 'fete'} />
+        <h1>{lost ? 'Foyer introuvable' : 'On rejoint votre foyer…'}</h1>
+        <p class="lede" role="status" data-testid="sync-status" data-status={sync.status}>
+          {lost ? 'Vérifiez le code auprès de la personne qui a partagé le foyer.' : STATUS_LABEL[sync.status]}
+        </p>
+        <div class="ob-actions">
+          {lost && (
+            <button class="btn block" onClick={() => setJoining(true)}>
+              Corriger le code
+            </button>
+          )}
+          <button class="btn ghost block" onClick={sync.leave}>
+            {lost ? 'Revenir à l’accueil' : 'Annuler'}
+          </button>
+        </div>
+        {joining && (
+          <JoinSheet
+            replaces={false}
+            onClose={() => setJoining(false)}
+            onJoin={(c) => {
+              setJoining(false);
+              // Repartir de zéro, même si le code corrigé est identique.
+              sync.leave();
+              window.setTimeout(() => sync.join(c), 0);
+            }}
+          />
+        )}
+      </main>
+    );
+  }
 
   if (step === 'bienvenue') {
     return (
@@ -60,7 +98,22 @@ export function Onboarding() {
           <button class="btn ghost block" onClick={() => dispatch({ type: 'state/replace', state: buildDemo(today) })}>
             Découvrir avec un foyer exemple
           </button>
+          {sync.available && (
+            <button class="btn quiet block" onClick={() => setJoining(true)}>
+              Rejoindre un foyer déjà créé
+            </button>
+          )}
         </div>
+        {joining && (
+          <JoinSheet
+            replaces={false}
+            onClose={() => setJoining(false)}
+            onJoin={(c) => {
+              setJoining(false);
+              sync.join(c);
+            }}
+          />
+        )}
       </main>
     );
   }

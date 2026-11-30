@@ -7,10 +7,11 @@ import { IconChevron, IconPlus } from '../components/icons';
 import { MemberSheet } from '../sheets/MemberSheet';
 import { TasksSection } from './household/TasksSection';
 import { SettingsSection } from './household/SettingsSection';
+import { SyncSection } from './household/SyncSection';
 
 const ROLE_LABEL = { adulte: 'Adulte', ado: 'Ado', enfant: 'Enfant' } as const;
 
-/** Le foyer : membres, tâches, préférences et sauvegarde. */
+/** Le foyer : membres, partage en direct, tâches, préférences et sauvegarde. */
 export function HouseholdScreen({ onOpenTask, onEditTask }: ScreenProps) {
   const { state } = useStore();
   const [editing, setEditing] = useState<Member | null | 'new'>(null);
@@ -57,6 +58,7 @@ export function HouseholdScreen({ onOpenTask, onEditTask }: ScreenProps) {
         </ul>
       </section>
 
+      <SyncSection />
       <TasksSection onOpenTask={onOpenTask} onEditTask={onEditTask} />
       <SettingsSection />
 

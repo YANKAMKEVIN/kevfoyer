@@ -12,6 +12,7 @@ Foyer est une appli web installable (PWA, hors ligne) pour répartir équitablem
 - **Semaine** : projection jour par jour et charge prévue de chacun (simulation du mode équilibre).
 - **Équilibre** : parts réelles vs parts visées, **charge mentale visible** (anticiper, prévoir, prendre rendez-vous), historique sur 8 semaines.
 - **Entretien** : maison et voiture avec jauges de santé ; échéances au jour **et au kilomètre** (vidange tous les 15 000 km ou 12 mois), kilométrage estimé à partir des relevés.
+- **Partage en direct** : les mêmes tâches sur le téléphone de chaque membre, cochées partout à la fois, même après un passage hors ligne ; un téléphone neuf rejoint le foyer par lien ou code, sans refaire l'accueil ([docs/PARTAGE.md](docs/PARTAGE.md)).
 - **Foyer** : membres (rôle adulte/ado/enfant, disponibilité), bibliothèque de ~50 tâches prêtes, export/import JSON, thème clair/sombre.
 
 ## Qualité
@@ -19,10 +20,10 @@ Foyer est une appli web installable (PWA, hors ligne) pour répartir équitablem
 | | |
 |---|---|
 | Code | TypeScript strict, Preact, domaine pur (`src/domain`) séparé de l'interface, aucun fichier > 450 lignes (règle ESLint) |
-| Tests | 74 tests Vitest (domaine, sauvegarde, interface) + 8 parcours Playwright (mobile et bureau, hors ligne, export/import) |
+| Tests | 95 tests Vitest (domaine, sauvegarde, partage, interface) + 10 parcours Playwright (mobile et bureau, hors ligne, export/import, deux téléphones en direct) |
 | CI | `.github/workflows/ci.yml` : types, lint, tests, build, parcours ; publication GitHub Pages après CI verte |
 | Sauvegarde | `localStorage` versionné avec migrations, copie de secours automatique, validation ligne par ligne |
-| Perf mobile | budget vérifié au build : JS ≈ 32 Ko gzip (budget 75), CSS ≈ 7 Ko (budget 14) ; polices variables, illustrations SVG |
+| Perf mobile | budget vérifié au build : JS ≈ 37 Ko gzip (budget 75), CSS ≈ 7 Ko (budget 14) ; polices variables, illustrations SVG |
 
 ## Commandes
 

@@ -13,6 +13,8 @@ import { HouseholdScreen } from './screens/HouseholdScreen';
 import { Onboarding } from './screens/Onboarding';
 import { TaskSheet } from './sheets/TaskSheet';
 import { TaskEditor } from './sheets/TaskEditor';
+import { JoinSheet } from './screens/household/SyncSection';
+import { codeFromHash, formatCode } from '../sync/code';
 
 const TABS: { route: Route; label: string; Icon: typeof IconSun }[] = [
   { route: 'aujourdhui', label: "Aujourd'hui", Icon: IconSun },
@@ -26,9 +28,16 @@ const TABS: { route: Route; label: string; Icon: typeof IconSun }[] = [
 export type Open = { kind: 'task'; task: Task } | { kind: 'edit'; task: Task | null; preset?: Partial<Task> } | null;
 
 export function App() {
-  const { state, today } = useStore();
+  const { state, today, sync } = useStore();
   const route = useRoute();
   const [open, setOpen] = useState<Open>(null);
+  const [invite, setInvite] = useState<string | null>(() => codeFromHash(window.location.hash));
+
+  useEffect(() => {
+    const on = () => setInvite(codeFromHash(window.location.hash));
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
 
   useEffect(() => {
     const t = state.settings.theme;
@@ -36,7 +45,31 @@ export function App() {
     else document.documentElement.setAttribute('data-theme', t);
   }, [state.settings.theme]);
 
-  if (!state.settings.onboarded) return <Onboarding />;
+  // Lien d'invitation (#rejoindre=CODE) : proposé avant comme après l'accueil.
+  const inviteSheet = invite && sync.available && (
+    <JoinSheet
+      initial={formatCode(invite)}
+      replaces={state.settings.onboarded}
+      onClose={() => {
+        setInvite(null);
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }}
+      onJoin={(c) => {
+        setInvite(null);
+        sync.join(c);
+        window.location.hash = 'foyer';
+      }}
+    />
+  );
+
+  if (!state.settings.onboarded) {
+    return (
+      <>
+        <Onboarding />
+        {inviteSheet}
+      </>
+    );
+  }
 
   const dueCount = dueBy(state.tasks, state.assets, today).length;
   const props = { onOpenTask: (task: Task) => setOpen({ kind: 'task', task }), onEditTask: (task: Task | null, preset?: Partial<Task>) => setOpen({ kind: 'edit', task, ...(preset ? { preset } : {}) }) };
@@ -64,6 +97,7 @@ export function App() {
       {open?.kind === 'task' && live && <TaskSheet task={live} onClose={() => setOpen(null)} onEdit={() => setOpen({ kind: 'edit', task: live })} />}
       {open?.kind === 'edit' && <TaskEditor task={open.task} preset={open.preset} onClose={() => setOpen(null)} />}
       <Toasts />
+      {inviteSheet}
     </>
   );
 }

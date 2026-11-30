@@ -206,3 +206,22 @@ input[type='range'] { accent-color: var(--accent); width: 100%; min-height: 32px
 .pack small { grid-column: 2; color: var(--ink-3); }
 .pack .tick { grid-row: 1 / span 2; grid-column: 3; }
 .pack.on { box-shadow: inset 0 0 0 2px var(--sage); background: color-mix(in srgb, var(--sage-soft) 50%, var(--card)); }
+
+/* ——— Partage en direct ——— */
+.stack-gap > p { margin: 0; }
+.sync-status { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--sage); }
+.sync-status.attente { color: var(--ink-2); }
+.sync-status.alerte { color: var(--late); }
+.sync-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
+.sync-status.attente .sync-dot { background: var(--gold); }
+.sync-status:not(.attente):not(.alerte) .sync-dot { animation: sync-pouls 2.4s ease-out infinite; }
+@keyframes sync-pouls {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 8px transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .sync-dot { animation: none !important; } }
+.sync-code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: 0.06em; white-space: nowrap; color: var(--ink); }
+.field input.sync-input { font-family: ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: 0.08em; text-transform: uppercase; }
+.sync-who { background: var(--gold-soft); border-radius: 16px; padding: 12px; }
+.sync-who .field-label { display: block; margin-bottom: 8px; }
+.sync-who-list { display: flex; flex-wrap: wrap; gap: 8px; }

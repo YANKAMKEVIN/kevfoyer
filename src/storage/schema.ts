@@ -19,7 +19,7 @@ const oneOf = <T extends string>(v: unknown, values: readonly T[], fallback: T):
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 const isoOrNull = (v: unknown): string | null => (isISO(v) ? v : null);
 
-function member(v: unknown): Member | null {
+export function member(v: unknown): Member | null {
   if (!isObj(v)) return null;
   const id = str(v.id);
   const name = str(v.name, '', 40).trim();
@@ -48,7 +48,7 @@ export function recurrence(v: unknown): Recurrence {
   }
 }
 
-function task(v: unknown, memberIds: Set<string>): Task | null {
+export function task(v: unknown, memberIds: Set<string>): Task | null {
   if (!isObj(v)) return null;
   const id = str(v.id);
   const title = str(v.title, '', 80).trim();
@@ -79,7 +79,7 @@ function task(v: unknown, memberIds: Set<string>): Task | null {
   };
 }
 
-function completion(v: unknown): Completion | null {
+export function completion(v: unknown): Completion | null {
   if (!isObj(v)) return null;
   const id = str(v.id);
   const date = v.date;
@@ -106,7 +106,7 @@ function reading(v: unknown): OdometerReading | null {
   return km >= 0 && km <= 2_000_000 ? { date: v.date, km: Math.round(km) } : null;
 }
 
-function asset(v: unknown): Asset | null {
+export function asset(v: unknown): Asset | null {
   if (!isObj(v)) return null;
   const id = str(v.id);
   const name = str(v.name, '', 40).trim();

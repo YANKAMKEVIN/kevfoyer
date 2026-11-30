@@ -1,10 +1,11 @@
 import { createContext, type ComponentChildren } from 'preact';
-import { useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { AppState } from '../domain/types';
 import { reducer, type Action } from '../domain/reducer';
 import { emptyState } from '../domain/initial';
 import { toISO } from '../domain/dates';
 import { load, save, type KV, type SaveOutcome } from '../storage/persist';
+import { useSync, type SyncApi } from './useSync';
 
 export interface Toast {
   id: number;
@@ -21,6 +22,8 @@ interface Store {
   toasts: Toast[];
   dismissToast: (id: number) => void;
   saveStatus: SaveOutcome;
+  /** Partage en direct avec les téléphones du foyer. */
+  sync: SyncApi;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -63,7 +66,20 @@ export function StoreProvider({ children, kv = browserStorage(), initial }: { ch
     const r = load(kv);
     return { state: r.state ?? emptyState(), warnings: r.warnings };
   }, [kv, initial]);
-  const [state, dispatch] = useReducer(reducer, booted.state);
+  // État tenu dans une référence et remplacé de façon synchrone : plusieurs actions d'affilée
+  // et les changements reçus des autres téléphones s'enchaînent sans jamais se marcher dessus.
+  const [state, setState] = useState(booted.state);
+  const ref = useRef(state);
+  const onLocal = useRef<(s: AppState) => void>(() => undefined);
+  const commit = useCallback((next: AppState) => {
+    if (next === ref.current) return;
+    ref.current = next;
+    setState(next);
+    onLocal.current(next);
+  }, []);
+  const dispatch = useCallback((a: Action) => commit(reducer(ref.current, a)), [commit]);
+  const sync = useSync(kv, ref, commit);
+  onLocal.current = sync.onLocal;
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [saveStatus, setSaveStatus] = useState<SaveOutcome>('ok');
   const today = useToday();
@@ -103,7 +119,11 @@ export function StoreProvider({ children, kv = browserStorage(), initial }: { ch
     if (saveStatus === 'plein') toast({ text: 'Mémoire du téléphone pleine : exportez une sauvegarde depuis Foyer.', tone: 'alerte' });
   }, [saveStatus, toast]);
 
-  const value = useMemo(() => ({ state, dispatch, today, toast, toasts, dismissToast, saveStatus }), [state, today, toast, toasts, dismissToast, saveStatus]);
+  const syncApi = sync.api;
+  const value = useMemo(
+    () => ({ state, dispatch, today, toast, toasts, dismissToast, saveStatus, sync: syncApi }),
+    [state, dispatch, today, toast, toasts, dismissToast, saveStatus, syncApi.code, syncApi.status, syncApi.available],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
